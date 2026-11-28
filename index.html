@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>彩牌大作戰</title>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful family game night, big friendly targets for a child's fingers
+   IDEA: a felt card table under a warm lamp, the cards are the toys
+   PICTURE: home = a fan of oversized original cards; game = the table itself
+   COLOUR and TYPE: deep teal felt, four card colours, sun-yellow buttons; Baloo 2 + system CJK
+   LAYOUT: one column, opponents top, piles centre, own hand at the bottom edge */
+:root{color-scheme:dark;--r:#e5484d;--y:#f2b705;--g:#2fa84f;--b:#2f7de1;--w:#231c38;
+--felt:#0e4f5a;--felt2:#083139;--ink:#f4f1e8;--mute:#a9c9cc;--sun:#ffd23f;--sunInk:#2b2100;
+--cw:clamp(54px,min(12vw,11dvh),108px)}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;color:var(--ink);font:16px/1.5 "Baloo 2","PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;
+background:radial-gradient(120% 75% at 50% 38%,#18707c 0,var(--felt) 45%,var(--felt2) 100%) fixed;overflow-x:clip;
+-webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:14px;min-height:46px;padding:0 18px;font-weight:800;font-size:17px}
+button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+.pri{background:var(--sun);color:var(--sunInk);box-shadow:0 3px 0 #b8920f}
+.sec{background:rgba(255,255,255,.12);color:var(--ink)}
+.wrap{max-width:560px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 18px max(24px,env(safe-area-inset-bottom))}
+h1{font-size:clamp(38px,10vw,52px);line-height:1.05;margin:0;text-wrap:balance;letter-spacing:.02em}
+.sub{color:var(--mute);margin:6px 0 0;font-size:16px}
+/* cards */
+.card{--kc:var(--w);width:var(--cw);height:calc(var(--cw)*1.5);border-radius:calc(var(--cw)*.13);position:relative;display:inline-grid;place-items:center;flex:none;
+color:#fff;background:repeating-linear-gradient(135deg,rgba(255,255,255,.07) 0 4px,transparent 4px 11px),var(--kc);
+border:calc(var(--cw)*.055) solid #fdfbf5;box-shadow:0 2px 0 rgba(0,0,0,.25),0 8px 16px rgba(0,0,0,.28);font-family:"Baloo 2",system-ui,sans-serif;transition:transform .15s,filter .15s}
+.k-r{--kc:var(--r)}.k-y{--kc:var(--y);color:#3b2a00}.k-g{--kc:var(--g)}.k-b{--kc:var(--b)}
+.gl{font-size:calc(var(--cw)*.66);font-weight:800;line-height:1;text-shadow:0 3px 0 rgba(0,0,0,.22)}
+.k-y .gl{text-shadow:0 3px 0 rgba(255,255,255,.35)}
+.gl svg{width:calc(var(--cw)*.58);height:calc(var(--cw)*.58);display:block}
+.ix{position:absolute;top:3%;left:9%;font-size:calc(var(--cw)*.21);font-style:normal;font-weight:800;line-height:1.1}
+.ix.bt{top:auto;left:auto;bottom:3%;right:9%;transform:rotate(180deg)}
+.wheel{width:calc(var(--cw)*.64);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font-size:calc(var(--cw)*.3);color:#fff;
+background:conic-gradient(var(--r) 0 25%,var(--y) 0 50%,var(--g) 0 75%,var(--b) 0);box-shadow:0 0 0 calc(var(--cw)*.04) #fff;text-shadow:0 2px 0 rgba(0,0,0,.5)}
+.back{background:radial-gradient(circle at 50% 50%,#3a2d63 0 30%,transparent 31%),repeating-linear-gradient(45deg,#2a2148 0 6px,#211a3a 6px 12px)}
+.back .gl{font-size:calc(var(--cw)*.28);color:var(--sun);text-shadow:none;writing-mode:vertical-rl;letter-spacing:.1em}
+/* home */
+.hero{position:relative;height:clamp(200px,42vh,330px);margin:8px 0 4px}
+.hero .card{--cw:clamp(88px,24vw,128px);position:absolute;left:50%;bottom:8%;transform-origin:50% 120%}
+.home-form{display:grid;gap:12px;margin-top:14px}
+.field{display:grid;gap:6px}
+.field label{font-size:14px;color:var(--mute)}
+input{height:50px;border-radius:14px;border:2px solid rgba(255,255,255,.18);background:rgba(0,0,0,.22);padding:0 14px;font-size:18px;user-select:text;-webkit-user-select:text}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1 1 auto}
+.panel{background:rgba(0,0,0,.2);border-radius:18px;padding:14px}
+.panel h2{font-size:18px;margin:0 0 8px}
+.tables{display:grid;gap:8px}
+.tbl{display:flex;align-items:center;gap:10px;justify-content:space-between;background:rgba(255,255,255,.08);border-radius:14px;padding:8px 8px 8px 14px}
+.note{font-size:14px;color:var(--mute);margin:6px 0 0}
+/* waiting room */
+.code{font-size:clamp(48px,16vw,76px);font-weight:800;letter-spacing:.12em;line-height:1;color:var(--sun)}
+.plist{display:grid;gap:8px;margin:12px 0}
+.pl{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.08);border-radius:14px;padding:8px 10px}
+.av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;flex:none;font-size:18px}
+.tag{font-size:13px;background:rgba(255,255,255,.16);border-radius:8px;padding:1px 8px;white-space:nowrap}
+.x{min-height:40px;padding:0 12px;margin-left:auto;background:rgba(255,255,255,.1);font-size:15px}
+.tog{display:flex;align-items:center;gap:10px;font-size:16px}
+.tog input{width:24px;height:24px}
+/* game */
+#game{height:100dvh;display:flex;flex-direction:column;padding:max(8px,env(safe-area-inset-top)) 0 max(8px,env(safe-area-inset-bottom))}
+.bar{display:flex;align-items:center;gap:10px;padding:0 12px}
+.bar .logo{font-size:18px}.bar .gc{color:var(--mute);font-size:14px}
+.bar button{margin-left:auto;min-height:38px;font-size:14px;padding:0 12px}
+.opps{display:flex;gap:8px;overflow-x:auto;padding:8px 12px;scrollbar-width:none}
+.opp{flex:none;display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.22);border-radius:16px;padding:6px 12px 6px 6px;border:2px solid transparent}
+.opp.on{border-color:var(--sun);background:rgba(255,210,63,.16)}
+.opp .nm{font-weight:800;font-size:15px;line-height:1.1;white-space:nowrap}
+.opp .ct{font-size:13px;color:var(--mute);white-space:nowrap}
+.mini{display:inline-block;width:10px;height:14px;border-radius:2px;background:#3a2d63;border:1.5px solid #fff;vertical-align:-2px;margin-right:4px}
+.warn{background:var(--r);color:#fff;border-radius:8px;padding:0 6px;font-size:12px;margin-left:4px}
+.table{flex:1;display:grid;place-items:center;align-content:center;gap:10px;padding:4px 12px;min-height:0}
+.piles{display:flex;align-items:center;gap:clamp(18px,6vw,48px)}
+.piles .card{--cw:calc(clamp(54px,min(12vw,11dvh),108px)*1.3)}
+#deck{background:none;padding:0;border-radius:16px;position:relative;min-height:0}
+#deck .n{position:absolute;bottom:-10px;left:50%;transform:translateX(-50%);background:#000a;border-radius:10px;padding:0 8px;font-size:13px}
+.disc{padding:7px;border-radius:22px;border:5px solid var(--cc,#fff);box-shadow:0 0 30px var(--cc,transparent)}
+.disc .card{animation:pop .28s ease-out}
+@keyframes pop{from{transform:scale(1.25) rotate(-8deg)}to{transform:none}}
+.dir{font-size:14px;color:var(--mute);text-align:center}
+.status{text-align:center;min-height:56px}
+.status b{display:block;font-size:clamp(22px,6vw,30px);line-height:1.15}
+.status span{font-size:15px;color:var(--mute)}
+.status.me b{color:var(--sun)}
+.actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:0 12px 6px;min-height:52px}
+.call{background:var(--r);color:#fff;box-shadow:0 3px 0 #9e2a2e}
+.catch{background:#fff;color:#b3262b;animation:pulse 1s infinite}
+@keyframes pulse{50%{transform:scale(1.07)}}
+.hand{display:flex;overflow-x:auto;padding:18px 16px 8px;scrollbar-width:thin;min-height:calc(var(--cw)*1.5 + 30px)}
+.hand .hc{background:none;padding:0;min-height:0;border-radius:12px;flex:none;margin-left:calc(var(--cw)*-.32)}
+.hand .hc:first-child{margin-left:auto}.hand .hc:last-child{margin-right:auto}
+.hand.few .hc{margin-left:6px}
+.hand .hc.ok .card{transform:translateY(-14px);box-shadow:0 0 0 3px var(--sun),0 10px 18px rgba(0,0,0,.35)}
+.hand.myturn .hc:not(.ok) .card{filter:brightness(.55) saturate(.6)}
+.spect{text-align:center;color:var(--mute);padding:16px}
+/* overlays */
+.ov{position:fixed;inset:0;background:rgba(4,20,24,.72);display:grid;place-items:center;padding:20px;z-index:10}
+.box{background:#12434c;border-radius:22px;padding:22px;width:min(420px,100%);text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+.box h2{font-size:28px;margin:0 0 6px;line-height:1.15}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.cols button{min-height:84px;font-size:22px;color:#fff;border-radius:18px}
+.score{display:grid;gap:6px;margin:14px 0;text-align:left}
+.score div{display:flex;justify-content:space-between;background:rgba(255,255,255,.08);border-radius:10px;padding:6px 12px}
+.toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);background:#000d;color:#fff;padding:10px 16px;border-radius:12px;z-index:20;font-size:15px;max-width:90vw;text-align:center}
+@media(min-width:760px){.status b{font-size:32px}}
+@media(prefers-reduced-motion:reduce){.disc .card,.catch{animation:none}.card{transition:none}}
+</style>
+</head>
+<body>
+
+<section id="home">
+ <div class="wrap">
+  <h1>彩牌大作戰</h1>
+  <p class="sub">手機、平板、iPhone 一起連線玩的出牌遊戲</p>
+  <div class="hero" id="hero" aria-hidden="true"></div>
+  <div class="home-form">
+   <div class="field"><label for="name">你的名字</label><input id="name" maxlength="12" placeholder="例如：媽媽、小美" autocomplete="off"></div>
+   <div class="row"><button class="pri" id="bHost">開新牌桌（連線）</button><button class="sec" id="bSolo">和電腦玩</button></div>
+   <div class="panel">
+    <h2>加入別人的牌桌</h2>
+        <div class="row"><input id="codeIn" inputmode="numeric" maxlength="4" placeholder="輸入 4 位數牌桌號碼" style="flex:2 1 160px"><button class="pri" id="bJoin" style="flex:1 1 90px">加入</button></div>
+    <p class="note" id="netNote"></p>
+   </div>
+   <p class="note">玩法：出和桌上同顏色或同數字/符號的牌；沒有就抽一張。剩兩張時，出牌前先按「最後一張！」，忘記按被別人抓到要罰抽 2 張。先出完的人贏。</p>
+  </div>
+ </div>
+</section>
+
+<section id="wait" hidden><div class="wrap" id="waitIn"></div></section>
+
+<section id="game" hidden>
+ <header class="bar"><b class="logo">彩牌大作戰</b><span class="gc" id="gcode"></span><button class="sec" id="bLeave">離開</button></header>
+ <div class="opps" id="opps"></div>
+ <div class="table">
+  <div class="piles">
+   <button id="deck" aria-label="抽牌堆"></button>
+   <div class="disc" id="disc"></div>
+  </div>
+  <div class="dir" id="dir"></div>
+  <div class="status" id="status"></div>
+ </div>
+ <div class="actions" id="acts"></div>
+ <div class="hand" id="hand"></div>
+</section>
+
+<div class="ov" id="ov" hidden><div class="box" id="ovBox"></div></div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store=(k,v,ss)=>{try{const st=ss?sessionStorage:localStorage;if(v===undefined)return st.getItem(k);st.setItem(k,v)}catch(e){return null}};
+let pid=store('cc_pid',undefined,true);
+if(!pid){pid=Math.random().toString(36).slice(2,10);store('cc_pid',pid,true)}
+const clean=s=>String(s||'').replace(/[\u0000-\u001f\u007f-\u009f​-‏‪-‮]/g,'').trim().slice(0,12);
+let myName=clean(store('cc_name'))||'';
+$('#name').value=myName;
+
+const COLORS=['r','y','g','b'];
+const CNAME={r:'紅',y:'黃',g:'綠',b:'藍'};
+const CHEX={r:'#e5484d',y:'#f2b705',g:'#2fa84f',b:'#2f7de1'};
+const BOTS=['小熊','小兔','小狐','小貓','小鹿','企鵝','松鼠'];
+const AVC=['#e5484d','#d9821c','#2fa84f','#2f7de1','#8b5cf6','#d6127e','#0f9d9a','#6b7a2a'];
+const SVG_SKIP='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M6.2 17.8 17.8 6.2" stroke="currentColor" stroke-width="3"/></svg>';
+const SVG_REV='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5h14l-3.5-3.5M20 15.5H6l3.5 3.5"/></svg>';
+const split=h=>typeof h==='string'?(h.match(/[rygbw][0-9SRDWF]/g)||[]):[];
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function newDeck(){const d=[];for(const c of COLORS){d.push(c+'0');for(let k=0;k<2;k++){for(let n=1;n<=9;n++)d.push(c+n);d.push(c+'S',c+'R',c+'D')}}for(let k=0;k<4;k++)d.push('wW','wF');return shuffle(d)}
+const smallSym=v=>({S:'⊘',R:'⇄',D:'+2',W:'★',F:'+4'}[v]||v);
+function cardHTML(c,extra=''){
+ const col=c[0],v=c[1];let g;
+ if(v==='S')g=SVG_SKIP;else if(v==='R')g=SVG_REV;else if(v==='D')g='+2';
+ else if(v==='W')g='<span class="wheel"></span>';else if(v==='F')g='<span class="wheel">+4</span>';else g=v;
+ return `<span class="card k-${col} ${extra}"><i class="ix">${smallSym(v)}</i><b class="gl">${g}</b><i class="ix bt">${smallSym(v)}</i></span>`;
+}
+const backHTML=()=>'<span class="card back"><b class="gl">彩牌</b></span>';
+function cardName(c,color){const v=c[1];
+ if(v==='W')return `變色牌（選${CNAME[color]||''}）`;if(v==='F')return `+4（選${CNAME[color]||''}）`;
+ const n={S:'禁止',R:'迴轉',D:'+2'}[v]||v;return `${CNAME[c[0]]}${n}`}
+function canPlay(V,c){
+ if(!V||!V.top)return false;const v=c[1];
+ if(V.pending>0)return v==='F'||(v==='D'&&V.top[1]==='D');
+ return c[0]==='w'||c[0]===V.color||v===V.top[1];
+}
+const avHTML=(name,i)=>`<span class="av" style="background:${AVC[i%AVC.length]}">${esc((name||'?').slice(0,1))}</span>`;
+let toastT;
+function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2600)}
+
+/* hero fan */
+$('#hero').innerHTML=['r7','yR','wW','gD','b2'].map((c,i)=>cardHTML(c).replace('class="card','style="transform:translateX(-50%) rotate('+((i-2)*14)+'deg)" class="card')).join('');
+
+/* ---------- state ---------- */
+let PEER=null,CONNS=new Map(),HCONN=null,mode=null,screen='home';
+let S=null,H=null,VIEW=null,ver=0,joinT=null,busyUntil=0,lastSt=0,hostTries=0;
+const PFX='caipai-dazhan-v1-';
+const hasPeer=()=>typeof window.Peer==='function';
+
+/* ---------- host engine ---------- */
+function newHost(code){
+ H={deck:[],discard:[],lastN:{}};
+ S={code,phase:'wait',players:[{id:pid,name:myName,bot:false,h:[],wins:0,peer:null}],turn:0,dir:1,top:null,color:'r',pending:0,stack:false,drew:false,catchable:-1,winner:-1,round:0,log:'',ev:0};
+}
+function addBot(){if(S.players.length>=8)return;const used=S.players.map(p=>p.name);const nm=BOTS.find(b=>!used.includes(b))||('電腦'+S.players.length);
+ S.players.push({id:'bot'+Math.random().toString(36).slice(2,7),name:nm,bot:true,h:[],wins:0});push()}
+function drawTo(p,k){const got=[];for(let i=0;i<k;i++){if(!H.deck.length&&H.discard.length>1){const top=H.discard.pop();H.deck=shuffle(H.discard);H.discard=[top]}if(!H.deck.length)break;got.push(H.deck.pop())}
+ p.h.push(...got);if(got.length)p.called=false;return got}
+function adv(k){const n=S.players.length;S.turn=((S.turn+S.dir*k)%n+n)%n;S.drew=false}
+function startRound(){
+ if(S.players.length<2){toast('至少要 2 位玩家');return}
+ H.deck=newDeck();H.discard=[];
+ for(const p of S.players){p.h=[];p.called=false}
+ for(let i=0;i<7;i++)for(const p of S.players)p.h.push(H.deck.pop());
+ let t;for(;;){t=H.deck.pop();if(/[0-9]/.test(t[1]))break;H.deck.unshift(t)}
+ H.discard=[t];Object.assign(S,{top:t,color:t[0],dir:1,pending:0,drew:false,catchable:-1,winner:-1,phase:'play',log:'開始！'});
+ S.turn=S.round%S.players.length;S.round++;S.ev++;push();
+}
+function act(seat,a){
+ if(!S||S.phase!=='play'||!a)return;const p=S.players[seat];if(!p)return;
+ if(a.t==='catch'){
+  if(S.catchable>=0&&S.catchable!==seat&&a.target===S.catchable){const q=S.players[S.catchable];drawTo(q,2);S.catchable=-1;S.log=`${p.name} 抓到 ${q.name} 沒喊！罰抽 2 張`;push()}
+  return}
+ if(a.t==='call'){if(p.h.length<=2&&!p.called){p.called=true;if(S.catchable===seat)S.catchable=-1;S.log=`${p.name}：最後一張！`;push()}return}
+ if(seat!==S.turn)return;
+ if(a.t==='play'){
+  const c=p.h[a.i];if(typeof c!=='string'||c!==a.c||!canPlay(S,c))return;
+  if(c[0]==='w'&&!COLORS.includes(a.col))return;
+  S.catchable=-1;p.h.splice(a.i,1);H.discard.push(c);S.top=c;S.color=c[0]==='w'?a.col:c[0];S.ev++;
+  let msg=`${p.name} 出了 ${cardName(c,S.color)}`;
+  if(!p.h.length){S.phase='end';S.winner=seat;p.wins++;S.log=`${p.name} 贏了！`;push();return}
+  if(p.h.length===1&&!p.called)S.catchable=seat;
+  const v=c[1],n=S.players.length;
+  if(v==='S'){adv(1);msg+=`，${S.players[S.turn].name} 被跳過`;adv(1)}
+  else if(v==='R'){S.dir*=-1;adv(n===2?2:1)}
+  else if(v==='D'||v==='F'){const k=v==='D'?2:4;
+   if(S.stack){S.pending+=k;adv(1)}else{adv(1);const q=S.players[S.turn];drawTo(q,k);msg+=`，${q.name} 抽 ${k} 張`;adv(1)}}
+  else adv(1);
+  S.log=msg;push();return}
+ if(a.t==='draw'){
+  if(S.pending>0){const k=S.pending;S.pending=0;S.catchable=-1;drawTo(p,k);S.log=`${p.name} 抽了 ${k} 張`;adv(1);push();return}
+  if(S.drew)return;S.catchable=-1;drawTo(p,1);S.drew=true;
+  if(!p.h.some(c=>canPlay(S,c))){S.log=`${p.name} 抽了一張，換下一位`;adv(1)}else S.log=`${p.name} 抽了一張`;
+  push();return}
+ if(a.t==='pass'&&S.drew){S.catchable=-1;S.log=`${p.name} 跳過`;adv(1);push()}
+}
+let botT=null,catchT=null;
+function schedule(){
+ clearTimeout(botT);clearTimeout(catchT);
+ if(!S||S.phase!=='play')return;
+ const p=S.players[S.turn];const ca=S.catchable;
+ if(p&&(p.bot||p.away)){let d=1100+Math.random()*700;if(ca>=0)d=S.players[ca].bot?4200:2800;const seat=S.turn;botT=setTimeout(()=>botMove(seat),d)}
+ if(ca>=0&&!S.players[ca].bot){const cs=S.players.map((q,i)=>i).filter(i=>i!==ca&&S.players[i].bot);
+  if(cs.length){const who=cs[Math.floor(Math.random()*cs.length)];catchT=setTimeout(()=>{if(S.catchable===ca)act(who,{t:'catch',target:ca})},1500+Math.random()*1100)}}
+}
+function botMove(seat){
+ if(!S||S.phase!=='play'||S.turn!==seat)return;const p=S.players[seat];
+ const ok=p.h.map((c,i)=>({c,i})).filter(o=>canPlay(S,o.c));
+ if(!ok.length){act(seat,{t:S.drew?'pass':'draw'});return}
+ const sc=o=>{const v=o.c[1];let s=Math.random();if(o.c[0]==='w')s-=10;else{if(o.c[0]===S.color)s+=3;if('SRD'.includes(v))s+=2}if(v==='F')s-=5;return s};
+ ok.sort((a,b)=>sc(b)-sc(a));const pk=ok[0];let col;
+ if(pk.c[0]==='w'){const cnt={r:0,y:0,g:0,b:0};p.h.forEach(c=>{if(c[0]in cnt)cnt[c[0]]++});col=COLORS.reduce((a,b)=>cnt[b]>cnt[a]?b:a,COLORS[Math.floor(Math.random()*4)])}
+ if(p.h.length===2&&Math.random()<.75)p.called=true;
+ act(seat,{t:'play',i:pk.i,c:pk.c,col});
+}
+function pub(){return{v:++ver,code:S.code,phase:S.phase,turn:S.turn,dir:S.dir,top:S.top,color:S.color,deckN:H.deck.length,pending:S.pending,stack:S.stack,drew:S.drew,
+ catchable:S.catchable,winner:S.winner,round:S.round,log:S.log,ev:S.ev,
+ ps:S.players.map(p=>({id:p.id,name:p.name,bot:!!p.bot,away:!!p.away,h:p.h.join(''),called:!!p.called,wins:p.wins}))}}
+function broadcast(){if(mode!=='host'||!VIEW)return;const m={k:'st',st:VIEW};for(const c of CONNS.keys()){try{if(c.open)c.send(m)}catch(e){}}}
+function push(){VIEW=pub();broadcast();render();schedule()}
+setInterval(broadcast,4000);
+function onHostConn(conn){
+ CONNS.set(conn,null);
+ conn.on('data',m=>{
+  if(!m||typeof m!=='object'||!S||mode!=='host')return;
+  if(m.k==='hello'&&typeof m.pid==='string'){
+   const id=m.pid.slice(0,16);if(id===pid)return;CONNS.set(conn,id);
+   const seat=S.players.findIndex(p=>p.id===id);
+   if(seat<0){if(S.phase!=='play'&&S.players.length<8)S.players.push({id,name:clean(m.name)||'玩家',bot:false,h:[],wins:0})}
+   else{S.players[seat].away=false;const nm=clean(m.name);if(nm)S.players[seat].name=nm}
+   push();
+  }else if(m.k==='act'&&m.a&&typeof m.a==='object'){
+   const id=CONNS.get(conn);const seat=id?S.players.findIndex(p=>p.id===id):-1;if(seat>=0)act(seat,m.a);
+  }
+ });
+ conn.on('close',()=>{
+  const id=CONNS.get(conn);CONNS.delete(conn);if(!S||!id||mode!=='host')return;
+  if([...CONNS.values()].includes(id))return;
+  const seat=S.players.findIndex(p=>p.id===id&&!p.bot);if(seat<0)return;
+  if(S.phase==='play')S.players[seat].away=true;else S.players.splice(seat,1);push();
+ });
+}
+function doAct(a){
+ if(Date.now()<busyUntil)return;
+ if(mode==='host'){act(S.players.findIndex(p=>p.id===pid),a);return}
+ if(!HCONN||!HCONN.open){toast('連線中斷了');return}
+ busyUntil=Date.now()+1500;try{HCONN.send({k:'act',a})}catch(e){busyUntil=0;toast('連線不穩，再試一次')}
+}
+
+/* ---------- flows ---------- */
+function needName(){myName=clean($('#name').value);if(!myName){toast('先輸入你的名字');$('#name').focus();return false}store('cc_name',myName);return true}
+function show(id){for(const s of['home','wait','game'])$('#'+s).hidden=s!==id}
+function hostOnline(){
+ if(!needName())return;if(!hasPeer()){toast('連線元件沒載入，請確認網路後重新整理');return}
+ if(PEER)return;
+ const code=String(1000+Math.floor(Math.random()*9000));
+ $('#bHost').disabled=true;toast('建立牌桌中…');
+ const p=new Peer(PFX+code);PEER=p;
+ p.on('open',()=>{hostTries=0;$('#bHost').disabled=false;mode='host';screen='table';newHost(code);push()});
+ p.on('connection',onHostConn);
+ p.on('disconnected',()=>{if(mode==='host'&&!p.destroyed){try{p.reconnect()}catch(e){}}});
+ p.on('error',e=>{
+  const t=e&&e.type||'';
+  if(mode!=='host'){p.destroy();PEER=null;$('#bHost').disabled=false;
+   if(t==='unavailable-id'&&hostTries++<3){hostOnline();return}
+   toast('開牌桌失敗，請稍後再試（'+t+'）');return}
+  if(t==='network'||t==='server-error'||t==='socket-error')toast('連線伺服器不穩，已連上的玩家仍可繼續玩');
+ });
+}
+function solo(){
+ if(!needName())return;mode='host';screen='table';newHost('');
+ addBot();addBot();
+}
+function joinTable(code){
+ if(!needName())return;code=String(code||'').replace(/\D/g,'');
+ if(code.length!==4){toast('請輸入 4 位數號碼');return}
+ if(!hasPeer()){toast('連線元件沒載入，請確認網路後重新整理');return}
+ if(PEER)return;
+ mode='client';screen='table';VIEW=null;lastSt=0;
+ show('wait');$('#waitIn').innerHTML=`<h1>連線中…</h1><p class="sub">正在找牌桌 ${esc(code)}</p><button class="sec" id="bBack" style="margin-top:16px">返回</button>`;
+ $('#bBack').onclick=goHome;
+ const p=new Peer();PEER=p;
+ p.on('open',()=>{
+  if(mode!=='client')return;
+  const c=p.connect(PFX+code,{reliable:true});HCONN=c;
+  c.on('open',()=>{try{c.send({k:'hello',pid,name:myName})}catch(e){}});
+  c.on('data',m=>{if(mode!=='client'||!m||m.k!=='st'||!m.st||typeof m.st!=='object'||!Array.isArray(m.st.ps))return;lastSt=Date.now();if(!VIEW||m.st.v!==VIEW.v){VIEW=m.st;busyUntil=0;render()}});
+  c.on('close',()=>{if(mode==='client'){goHome();toast('主持人離開了，牌桌已結束')}});
+ });
+ p.on('error',e=>{
+  if(mode!=='client')return;const t=e&&e.type||'';
+  if(t==='peer-unavailable'){goHome();toast('找不到牌桌 '+code+'，請確認號碼')}
+  else if(!VIEW){goHome();toast('連線失敗，請再試一次（'+t+'）')}
+ });
+ clearTimeout(joinT);joinT=setTimeout(()=>{if(mode==='client'&&!VIEW){goHome();toast('連不上牌桌 '+code+'，兩台最好連同一個 Wi-Fi 再試')}},15000);
+}
+function goHome(){
+ clearTimeout(botT);clearTimeout(catchT);clearTimeout(joinT);
+ mode=null;screen='home';
+ for(const c of CONNS.keys()){try{c.close()}catch(e){}}CONNS.clear();
+ if(HCONN){try{HCONN.close()}catch(e){}HCONN=null}
+ if(PEER){try{PEER.destroy()}catch(e){}PEER=null}
+ S=null;H=null;VIEW=null;$('#ov').hidden=true;$('#bHost').disabled=false;show('home');
+}
+setInterval(()=>{if(mode==='client'&&VIEW&&lastSt&&Date.now()-lastSt>15000){goHome();toast('和主持人的連線中斷了')}},2000);
+
+/* ---------- render ---------- */
+function render(){
+ if(screen!=='table')return;
+ try{const V=VIEW;if(!V)return;
+  if(V.phase==='wait'){show('wait');renderWait(V);$('#ov').hidden=true}
+  else{show('game');renderGame(V)}
+ }catch(e){console.log(e)}
+}
+function renderWait(V){
+ const host=mode==='host';
+ const pl=V.ps.map((p,i)=>`<div class="pl">${avHTML(p.name,i)}<b>${esc(p.name)}</b>${p.id===pid?'<span class="tag">你</span>':''}${p.bot?'<span class="tag">電腦</span>':''}${i===0&&V.code?'<span class="tag">主持人</span>':''}
+  ${host&&p.bot?`<button class="x" data-rm="${i}">移除</button>`:''}</div>`).join('');
+ $('#waitIn').innerHTML=`
+  ${V.code?`<p class="sub">牌桌號碼</p><div class="code">${esc(V.code)}</div>
+  <p class="note">在另一台手機、平板或 iPhone 打開同一個網址，輸入這個號碼就能加入。</p>`:'<h1>和電腦玩</h1>'}
+  <div class="plist">${pl}</div>
+  ${host?`<div class="row"><button class="sec" id="bBot" ${V.ps.length>=8?'disabled':''}>＋ 加電腦玩家</button></div>
+   <label class="tog" style="margin:14px 0"><input type="checkbox" id="stk" ${V.stack?'checked':''}> +2 / +4 可以疊加給下一位</label>
+   <div class="row"><button class="pri" id="bStart" ${V.ps.length<2?'disabled':''}>開始遊戲（${V.ps.length} 人）</button></div>`
+   :'<p class="sub" style="text-align:center;margin:18px 0">等主持人開始遊戲…</p>'}
+  <div class="row" style="margin-top:12px"><button class="sec" id="bBack">離開牌桌</button></div>`;
+ $('#bBack').onclick=goHome;
+ if(host){$('#bBot').onclick=addBot;$('#bStart').onclick=startRound;$('#stk').onchange=e=>{S.stack=e.target.checked;push()};
+  document.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{S.players.splice(+b.dataset.rm,1);push()})}
+}
+let lastEv=-1,pickIdx=null;
+function renderGame(V){
+ const n=V.ps.length,me=V.ps.findIndex(p=>p.id===pid),mine=me>=0?V.ps[me]:null;
+ const myTurn=V.phase==='play'&&me===V.turn;
+ $('#gcode').textContent=V.code?('牌桌 '+V.code):'和電腦玩';
+ const order=[];for(let k=1;k<=n;k++){const i=((me<0?-1:me)+k+n)%n;if(i!==me)order.push(i)}
+ $('#opps').innerHTML=order.map(i=>{const p=V.ps[i];const cnt=split(p.h).length;
+  return `<div class="opp ${V.phase==='play'&&i===V.turn?'on':''}">${avHTML(p.name,i)}<div><div class="nm">${esc(p.name)}${p.bot?' <span class="tag">電腦</span>':''}${p.away?' <span class="tag">代打</span>':''}${V.catchable===i?'<span class="warn">沒喊！</span>':''}</div>
+  <div class="ct"><span class="mini"></span>${cnt} 張${p.wins?' · ★'+p.wins:''}</div></div></div>`}).join('');
+ $('#deck').innerHTML=backHTML()+`<span class="n">${V.deckN|0}</span>`;
+ const disc=$('#disc');disc.style.setProperty('--cc',CHEX[V.color]||'#fff');
+ if(V.ev!==lastEv||!disc.firstChild){disc.innerHTML=V.top&&/^[rygbw][0-9SRDWF]$/.test(V.top)?cardHTML(V.top):'';lastEv=V.ev}
+ $('#dir').textContent=`目前顏色：${CNAME[V.color]||''}　·　方向 ${V.dir===1?'↻ 順時針':'↺ 逆時針'}`;
+ const cur=V.ps[V.turn];const st=$('#status');st.className='status'+(myTurn?' me':'');
+ let head=myTurn?'輪到你了！':`輪到 ${cur?cur.name:''}`;
+ if(V.pending>0)head+=myTurn?`　要抽 ${V.pending} 張`:`（要抽 ${V.pending} 張）`;
+ st.innerHTML=`<b>${esc(head)}</b><span>${esc(V.log||'')}</span>`;
+ const hand=mine?split(mine.h):[];
+ let a='';
+ if(myTurn&&(V.pending>0||!V.drew))a+=`<button class="pri" data-a="draw">${V.pending>0?`抽 ${V.pending} 張`:'抽牌'}</button>`;
+ if(myTurn&&V.drew&&!V.pending)a+='<button class="sec" data-a="pass">跳過</button>';
+ if(mine&&((myTurn&&hand.length===2&&!mine.called)||V.catchable===me))a+='<button class="call" data-a="call">最後一張！</button>';
+ if(mine&&V.catchable>=0&&V.catchable!==me&&V.ps[V.catchable])a+=`<button class="catch" data-a="catch">抓 ${esc(V.ps[V.catchable].name)}！</button>`;
+ if(mine&&mine.called&&hand.length<=2&&V.phase==='play')a+='<span class="tag" style="align-self:center">已喊「最後一張」</span>';
+ $('#acts').innerHTML=a;
+ $('#acts').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const t=b.dataset.a;doAct(t==='catch'?{t,target:V.catchable}:{t})});
+ $('#deck').onclick=()=>{if(myTurn&&(V.pending>0||!V.drew))doAct({t:'draw'})};
+ const hd=$('#hand');
+ if(!mine){hd.className='hand';hd.innerHTML='<p class="spect">觀戰中，下一局開始時就能一起玩</p>'}
+ else{
+  const ordC='rygbw',ordV='0123456789SRDWF';
+  const items=hand.map((c,i)=>({c,i})).sort((x,y)=>(ordC.indexOf(x.c[0])-ordC.indexOf(y.c[0]))||(ordV.indexOf(x.c[1])-ordV.indexOf(y.c[1])));
+  hd.className='hand'+(myTurn?' myturn':'')+(items.length<=5?' few':'');
+  hd.innerHTML=items.map(o=>`<button class="hc ${myTurn&&canPlay(V,o.c)?'ok':''}" data-i="${o.i}" data-c="${o.c}" aria-label="${esc(cardName(o.c,''))}">${cardHTML(o.c)}</button>`).join('');
+  hd.querySelectorAll('.hc').forEach(b=>b.onclick=()=>{
+   if(!myTurn){toast('還沒輪到你');return}const c=b.dataset.c,i=+b.dataset.i;
+   if(!canPlay(V,c)){toast(V.pending>0?'要出 +2/+4 疊加，或按抽牌':'這張不能出，要同顏色或同數字');return}
+   if(c[0]==='w'){pickIdx={i,c};colorPicker()}else doAct({t:'play',i,c})});
+ }
+ const ov=$('#ov');
+ if(V.phase==='end'){
+  const w=V.ps[V.winner];
+  $('#ovBox').innerHTML=`<h2>${w?(w.id===pid?'你贏了！':esc(w.name)+' 贏了！'):'這局結束'}</h2><p class="sub">第 ${V.round} 局</p>
+   <div class="score">${V.ps.map(p=>`<div><span>${esc(p.name)}</span><b>★ ${p.wins|0}</b></div>`).join('')}</div>
+   ${mode==='host'?'<div class="row"><button class="pri" id="bAgain">再來一局</button><button class="sec" id="bRoom">調整玩家</button></div>':'<p class="sub">等主持人開始下一局…</p>'}
+   <div class="row" style="margin-top:10px"><button class="sec" id="bOut">離開牌桌</button></div>`;
+  ov.hidden=false;
+  if(mode==='host'){$('#bAgain').onclick=startRound;$('#bRoom').onclick=()=>{S.players=S.players.filter(p=>!p.away);S.phase='wait';push()}}
+  $('#bOut').onclick=goHome;
+ }else if(!pickIdx)ov.hidden=true;
+}
+function colorPicker(){
+ $('#ovBox').innerHTML=`<h2>選一個顏色</h2><div class="cols">${COLORS.map(c=>`<button data-col="${c}" style="background:${CHEX[c]}">${CNAME[c]}色</button>`).join('')}</div>
+  <button class="sec" id="bCancel" style="margin-top:12px;width:100%">取消</button>`;
+ $('#ov').hidden=false;
+ $('#ovBox').querySelectorAll('[data-col]').forEach(b=>b.onclick=()=>{const p=pickIdx;pickIdx=null;$('#ov').hidden=true;if(p)doAct({t:'play',i:p.i,c:p.c,col:b.dataset.col})});
+ $('#bCancel').onclick=()=>{pickIdx=null;$('#ov').hidden=true};
+}
+/* ---------- wire up ---------- */
+$('#bHost').onclick=hostOnline;$('#bSolo').onclick=solo;
+$('#bJoin').onclick=()=>joinTable($('#codeIn').value);
+$('#codeIn').addEventListener('keydown',e=>{if(e.key==='Enter')joinTable($('#codeIn').value)});
+$('#name').addEventListener('change',()=>{const v=clean($('#name').value);if(v){myName=v;store('cc_name',v)}});
+let leaveArm=0;
+$('#bLeave').onclick=()=>{if(Date.now()-leaveArm<3000){goHome();return}leaveArm=Date.now();toast(mode==='host'?'再按一次「離開」會結束整個牌桌':'再按一次「離開」離開牌桌')};
+if(!hasPeer())$('#netNote').textContent='連線元件沒載入：請確認有網路後重新整理。仍可以「和電腦玩」。';
+
+}
+</script>
+</body>
+</html>
